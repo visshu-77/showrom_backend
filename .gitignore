@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Compiled JS artifacts (tsc output inside src/ — use dist/ instead)
+api-server/src/**/*.js
+api-server/src/**/*.js.map
+db/src/**/*.js
+db/src/**/*.js.map
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# OS files
+.cursor/
+.local/
+.cache/
+
+# Temporary files
+tmp/
+temp/
