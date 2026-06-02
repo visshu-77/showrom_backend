@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import type { Filter } from "mongodb";
 import { db, insertWithId, stripMongoId, type Invoice } from "db";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -39,7 +39,7 @@ function formatInvoice(inv: Invoice & { itemCount?: number | string }) {
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-router.get("/billing/invoices", authMiddleware, async (req, res): Promise<void> => {
+router.get("/billing/invoices", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const status = req.query.status as string | undefined;
   const search = req.query.search as string | undefined;
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
@@ -59,7 +59,7 @@ router.get("/billing/invoices", authMiddleware, async (req, res): Promise<void> 
   res.json({ items: invoices.map((invoice, index) => formatInvoice({ ...stripMongoId(invoice), itemCount: counts[index] })), total, page, limit });
 });
 
-router.get("/billing/invoices/:id", authMiddleware, async (req, res): Promise<void> => {
+router.get("/billing/invoices/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const id = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
@@ -83,7 +83,7 @@ router.get("/billing/invoices/:id", authMiddleware, async (req, res): Promise<vo
   });
 });
 
-router.post("/billing/invoices", authMiddleware, async (req, res): Promise<void> => {
+router.post("/billing/invoices", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const { customerId, customerName, customerEmail, customerPhone, customerAddress, staffId, staffName, logoUrl, taxRate, notes, dueDate, items } = req.body;
 
   if (!customerName || !Array.isArray(items) || items.length === 0) {
@@ -208,7 +208,7 @@ router.post("/billing/invoices", authMiddleware, async (req, res): Promise<void>
   res.status(201).json({ ...formatInvoice({ ...invoice, itemCount: items.length }), items: invoiceItems, customerAutoCreated: !customerId });
 });
 
-router.patch("/billing/invoices/:id/status", authMiddleware, async (req, res): Promise<void> => {
+router.patch("/billing/invoices/:id/status", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const id = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
@@ -232,7 +232,7 @@ router.patch("/billing/invoices/:id/status", authMiddleware, async (req, res): P
   res.json(formatInvoice(stripMongoId(updated)));
 });
 
-router.delete("/billing/invoices/:id", authMiddleware, async (req, res): Promise<void> => {
+router.delete("/billing/invoices/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const id = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
@@ -254,7 +254,7 @@ router.delete("/billing/invoices/:id", authMiddleware, async (req, res): Promise
   res.json({ success: true });
 });
 
-router.get("/billing/stats", authMiddleware, async (req, res): Promise<void> => {
+router.get("/billing/stats", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const invoices = await db.invoices.find({ userId: req.userId! }).toArray();
   const paidInvoices = invoices.filter((invoice) => invoice.status === "paid");
 

@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import { db } from "db";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -56,7 +56,7 @@ const uploadToCloudinary = async (file: Express.Multer.File, folder: string) => 
   return data as { secure_url: string; public_id: string };
 };
 
-router.post("/uploads/invoice-logo", authMiddleware, upload.single("logo"), async (req, res): Promise<void> => {
+router.post("/uploads/invoice-logo", authMiddleware, requireActiveSubscription, upload.single("logo"), async (req, res): Promise<void> => {
   if (!req.file) {
     res.status(400).json({ error: "Logo file is required" });
     return;
@@ -84,7 +84,7 @@ router.post("/uploads/invoice-logo", authMiddleware, upload.single("logo"), asyn
   });
 });
 
-router.post("/uploads/product-image", authMiddleware, upload.single("image"), async (req, res): Promise<void> => {
+router.post("/uploads/product-image", authMiddleware, requireActiveSubscription, upload.single("image"), async (req, res): Promise<void> => {
   if (!req.file) {
     res.status(400).json({ error: "Product image file is required" });
     return;
@@ -104,7 +104,7 @@ router.post("/uploads/product-image", authMiddleware, upload.single("image"), as
   }
 });
 
-router.delete("/uploads/invoice-logo", authMiddleware, async (req, res): Promise<void> => {
+router.delete("/uploads/invoice-logo", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   await db.users.updateOne(
     { id: req.userId! },
     { $set: { invoiceLogoUrl: null, updatedAt: new Date() } },

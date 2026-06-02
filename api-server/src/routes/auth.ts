@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { db, insertWithId, stripMongoId } from "db";
+import { refreshSubscriptionState } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -48,6 +49,10 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
     email: normalizedEmail,
     passwordHash,
     isActive: true,
+    role: "user",
+    subscriptionStatus: "inactive",
+    subscriptionPlan: null,
+    subscriptionEndsAt: null,
   });
 
   res.status(201).json({
@@ -69,23 +74,34 @@ router.post("/auth/signin", async (req, res): Promise<void> => {
 
   const user = stripMongoId(await db.users.findOne(
     { email: normalizedEmail },
-    { projection: { id: 1, name: 1, email: 1, passwordHash: 1, isActive: 1 } },
+    { projection: { id: 1, name: 1, email: 1, passwordHash: 1, isActive: 1, role: 1, subscriptionStatus: 1, subscriptionPlan: 1, subscriptionEndsAt: 1 } },
   ));
 
-  if (!user || !user.isActive || !verifyPassword(password, user.passwordHash)) {
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    res.status(401).json({ error: "Invalid email or password." });
+    return;
+  }
+
+  const freshUser = await refreshSubscriptionState(user);
+
+  if (!freshUser.isActive && freshUser.subscriptionStatus !== "expired" && freshUser.subscriptionStatus !== "suspended") {
     res.status(401).json({ error: "Invalid email or password." });
     return;
   }
 
   const sessionToken = randomBytes(32).toString("hex");
-  await db.users.updateOne({ id: user.id }, { $set: { sessionToken, updatedAt: new Date() } });
+  await db.users.updateOne({ id: user.id }, { $set: { sessionToken, lastLoginAt: new Date(), updatedAt: new Date() } });
 
   res.json({
     token: sessionToken,
     user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
+      id: freshUser.id,
+      name: freshUser.name,
+      email: freshUser.email,
+      role: freshUser.role ?? "user",
+      subscriptionStatus: freshUser.subscriptionStatus ?? "inactive",
+      subscriptionPlan: freshUser.subscriptionPlan ?? null,
+      subscriptionEndsAt: freshUser.subscriptionEndsAt ?? null,
     },
   });
 });
@@ -103,15 +119,22 @@ router.get("/auth/me", async (req, res): Promise<void> => {
 
   const user = stripMongoId(await db.users.findOne(
     { sessionToken: token },
-    { projection: { id: 1, name: 1, email: 1, invoiceLogoUrl: 1, isActive: 1 } },
+    { projection: { id: 1, name: 1, email: 1, invoiceLogoUrl: 1, isActive: 1, role: 1, subscriptionStatus: 1, subscriptionPlan: 1, subscriptionEndsAt: 1, lastLoginAt: 1 } },
   ));
 
-  if (!user || !user.isActive) {
+  if (!user) {
     res.status(401).json({ error: "Authentication required." });
     return;
   }
 
-  res.json({ user });
+  const freshUser = await refreshSubscriptionState(user);
+
+  if (!freshUser.isActive && freshUser.subscriptionStatus !== "expired" && freshUser.subscriptionStatus !== "suspended") {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  res.json({ user: freshUser });
 });
 
 router.post("/auth/logout", async (req, res): Promise<void> => {

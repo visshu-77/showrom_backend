@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, insertWithId, stripMongoId } from "db";
 import { CreateCategoryBody } from "api-zod";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 import zod from "zod";
 
 const router: IRouter = Router();
@@ -11,7 +11,7 @@ const UpdateCategoryBody = zod.object({
   description: zod.string().optional(),
 });
 
-router.get("/categories", authMiddleware, async (req, res): Promise<void> => {
+router.get("/categories", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const categories = await db.categories.find({ userId: req.userId! }).sort({ name: 1 }).toArray();
   const rows = await Promise.all(categories.map(async (category) => ({
     ...stripMongoId(category),
@@ -21,7 +21,7 @@ router.get("/categories", authMiddleware, async (req, res): Promise<void> => {
   res.json(rows);
 });
 
-router.post("/categories", authMiddleware, async (req, res): Promise<void> => {
+router.post("/categories", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const parsed = CreateCategoryBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -33,7 +33,7 @@ router.post("/categories", authMiddleware, async (req, res): Promise<void> => {
   res.status(201).json({ ...category, productCount: 0 });
 });
 
-router.put("/categories/:id", authMiddleware, async (req, res): Promise<void> => {
+router.put("/categories/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (Number.isNaN(id)) {
     res.status(400).json({ error: "Invalid category id" });
@@ -62,7 +62,7 @@ router.put("/categories/:id", authMiddleware, async (req, res): Promise<void> =>
   res.json({ ...updated, productCount });
 });
 
-router.delete("/categories/:id", authMiddleware, async (req, res): Promise<void> => {
+router.delete("/categories/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (Number.isNaN(id)) {
     res.status(400).json({ error: "Invalid category id" });

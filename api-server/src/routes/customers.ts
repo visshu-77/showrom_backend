@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import type { Filter } from "mongodb";
 import { db, insertWithId, stripMongoId, type Customer } from "db";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 import {
   CreateCustomerBody,
   UpdateCustomerBody,
@@ -32,7 +32,7 @@ const withStats = async (customer: Customer, userId: number) => ({
   ...await getCustomerStats(customer.id, userId),
 });
 
-router.get("/customers", authMiddleware, async (req, res): Promise<void> => {
+router.get("/customers", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const query = ListCustomersQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -52,7 +52,7 @@ router.get("/customers", authMiddleware, async (req, res): Promise<void> => {
   res.json({ items: await Promise.all(customers.map((customer) => withStats(customer, req.userId!))), total, page, limit });
 });
 
-router.post("/customers", authMiddleware, async (req, res): Promise<void> => {
+router.post("/customers", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const parsed = CreateCustomerBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -63,7 +63,7 @@ router.post("/customers", authMiddleware, async (req, res): Promise<void> => {
   res.status(201).json({ ...customer, totalOrders: 0, totalSpent: 0 });
 });
 
-router.get("/customers/:id/history", authMiddleware, async (req, res): Promise<void> => {
+router.get("/customers/:id/history", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = GetCustomerParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -130,7 +130,7 @@ router.get("/customers/:id/history", authMiddleware, async (req, res): Promise<v
   res.json({ items: history });
 });
 
-router.get("/customers/:id", authMiddleware, async (req, res): Promise<void> => {
+router.get("/customers/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = GetCustomerParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -146,7 +146,7 @@ router.get("/customers/:id", authMiddleware, async (req, res): Promise<void> => 
   res.json(await withStats(customer, req.userId!));
 });
 
-router.put("/customers/:id", authMiddleware, async (req, res): Promise<void> => {
+router.put("/customers/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = UpdateCustomerParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -173,7 +173,7 @@ router.put("/customers/:id", authMiddleware, async (req, res): Promise<void> => 
   res.json(await withStats(updated, req.userId!));
 });
 
-router.delete("/customers/:id", authMiddleware, async (req, res): Promise<void> => {
+router.delete("/customers/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = DeleteCustomerParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

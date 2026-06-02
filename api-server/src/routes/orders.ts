@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, insertWithId, stripMongoId, type Order } from "db";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 import {
   CreateOrderBody,
   UpdateOrderBody,
@@ -26,7 +26,7 @@ const formatOrder = (order: FormattableOrder) => ({
   createdAt: order.createdAt,
 });
 
-router.get("/orders", authMiddleware, async (req, res): Promise<void> => {
+router.get("/orders", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const query = ListOrdersQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -54,7 +54,7 @@ router.get("/orders", authMiddleware, async (req, res): Promise<void> => {
   });
 });
 
-router.post("/orders", authMiddleware, async (req, res): Promise<void> => {
+router.post("/orders", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const parsed = CreateOrderBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -87,7 +87,7 @@ router.post("/orders", authMiddleware, async (req, res): Promise<void> => {
   res.status(201).json({ ...formatOrder(order), itemCount: items.length });
 });
 
-router.get("/orders/:id", authMiddleware, async (req, res): Promise<void> => {
+router.get("/orders/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = GetOrderParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -114,7 +114,7 @@ router.get("/orders/:id", authMiddleware, async (req, res): Promise<void> => {
   res.json({ ...formatOrder({ ...stripMongoId(order), itemCount: items.length }), items: formattedItems });
 });
 
-router.put("/orders/:id", authMiddleware, async (req, res): Promise<void> => {
+router.put("/orders/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = UpdateOrderParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

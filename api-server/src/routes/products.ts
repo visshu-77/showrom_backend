@@ -12,7 +12,7 @@ import {
   ListProductsQueryParams,
 } from "api-zod";
 import { parseCSVFile, parseExcelFile, validateProductRow } from "../lib/file-parser";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -113,7 +113,7 @@ const escapeCSVValue = (value: unknown): string => {
   return stringValue;
 };
 
-router.get("/products/export", authMiddleware, async (req, res): Promise<void> => {
+router.get("/products/export", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const query = ListProductsQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -135,7 +135,7 @@ router.get("/products/export", authMiddleware, async (req, res): Promise<void> =
   res.send(csv);
 });
 
-router.get("/products", authMiddleware, async (req, res): Promise<void> => {
+router.get("/products", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const query = ListProductsQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -154,7 +154,7 @@ router.get("/products", authMiddleware, async (req, res): Promise<void> => {
   res.json({ items: await withCategoryNames(req.userId!, products), total, page, limit });
 });
 
-router.post("/products", authMiddleware, async (req, res): Promise<void> => {
+router.post("/products", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const parsed = CreateProductBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -179,7 +179,7 @@ Sample Product 2,SKU-002,Another sample,149.99,74.99,50,10,Accessories,Brand B,,
   res.send(csv);
 });
 
-router.get("/products/:id", authMiddleware, async (req, res): Promise<void> => {
+router.get("/products/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = GetProductParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -196,7 +196,7 @@ router.get("/products/:id", authMiddleware, async (req, res): Promise<void> => {
   res.json(withCategory);
 });
 
-router.put("/products/:id", authMiddleware, async (req, res): Promise<void> => {
+router.put("/products/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = UpdateProductParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -224,7 +224,7 @@ router.put("/products/:id", authMiddleware, async (req, res): Promise<void> => {
   res.json(withCategory);
 });
 
-router.delete("/products/:id", authMiddleware, async (req, res): Promise<void> => {
+router.delete("/products/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = DeleteProductParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -240,7 +240,7 @@ router.delete("/products/:id", authMiddleware, async (req, res): Promise<void> =
   res.sendStatus(204);
 });
 
-router.post("/products/bulk-upload", authMiddleware, upload.single("file"), async (req, res): Promise<void> => {
+router.post("/products/bulk-upload", authMiddleware, requireActiveSubscription, upload.single("file"), async (req, res): Promise<void> => {
   if (!req.file) {
     res.status(400).json({ error: "No file uploaded" });
     return;

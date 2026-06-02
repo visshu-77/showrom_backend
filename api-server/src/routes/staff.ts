@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, insertWithId, stripMongoId, stripMongoIds } from "db";
-import { authMiddleware } from "../middlewares/auth";
+import { authMiddleware, requireActiveSubscription } from "../middlewares/auth";
 import {
   CreateStaffBody,
   UpdateStaffBody,
@@ -10,12 +10,12 @@ import {
 
 const router: IRouter = Router();
 
-router.get("/staff", authMiddleware, async (req, res): Promise<void> => {
+router.get("/staff", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const staff = await db.staff.find({ userId: req.userId! }).sort({ createdAt: 1 }).toArray();
   res.json(stripMongoIds(staff));
 });
 
-router.post("/staff", authMiddleware, async (req, res): Promise<void> => {
+router.post("/staff", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const parsed = CreateStaffBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -26,7 +26,7 @@ router.post("/staff", authMiddleware, async (req, res): Promise<void> => {
   res.status(201).json(staff);
 });
 
-router.put("/staff/:id", authMiddleware, async (req, res): Promise<void> => {
+router.put("/staff/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = UpdateStaffParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -53,7 +53,7 @@ router.put("/staff/:id", authMiddleware, async (req, res): Promise<void> => {
   res.json(updated);
 });
 
-router.delete("/staff/:id", authMiddleware, async (req, res): Promise<void> => {
+router.delete("/staff/:id", authMiddleware, requireActiveSubscription, async (req, res): Promise<void> => {
   const params = DeleteStaffParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

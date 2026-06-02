@@ -7,6 +7,7 @@ import type {
   Order,
   OrderItem,
   Product,
+  PaymentRequest,
   Staff,
   User,
 } from "./schema";
@@ -48,6 +49,7 @@ export const collections = {
   orderItems: mongoDb.collection<OrderItem>("order_items"),
   invoices: mongoDb.collection<Invoice>("invoices"),
   invoiceItems: mongoDb.collection<InvoiceItem>("invoice_items"),
+  paymentRequests: mongoDb.collection<PaymentRequest>("payment_requests"),
 };
 
 export const db = collections;
@@ -100,6 +102,8 @@ export async function ensureMongoIndexes(): Promise<void> {
     collections.users.createIndex({ id: 1 }, { unique: true }),
     collections.users.createIndex({ email: 1 }, { unique: true }),
     collections.users.createIndex({ sessionToken: 1 }, { sparse: true }),
+    collections.users.createIndex({ role: 1 }),
+    collections.users.createIndex({ subscriptionStatus: 1 }),
     collections.categories.createIndex({ id: 1 }, { unique: true }),
     collections.categories.createIndex({ userId: 1, name: 1 }),
     collections.products.createIndex({ id: 1 }, { unique: true }),
@@ -116,6 +120,9 @@ export async function ensureMongoIndexes(): Promise<void> {
     collections.invoices.createIndex({ userId: 1, invoiceNumber: 1 }, { unique: true }),
     collections.invoiceItems.createIndex({ id: 1 }, { unique: true }),
     collections.invoiceItems.createIndex({ invoiceId: 1 }),
+    collections.paymentRequests.createIndex({ id: 1 }, { unique: true }),
+    collections.paymentRequests.createIndex({ userId: 1, createdAt: -1 }),
+    collections.paymentRequests.createIndex({ status: 1 }),
   ]);
 }
 
